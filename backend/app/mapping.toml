@@ -1,0 +1,80 @@
+# Edit this file when tab names, headers or client spellings change.
+[jobs]
+tab = "MONITORING_REPORT"
+required = ["job", "client", "order_no"]
+[jobs.columns]
+job = "Pekerjaan"
+client = "Client"
+contract_no = "SPK"
+order_no = "No Order"
+job_date = "Tanggal Pekerjaan"
+value = "Nilai Pekerjaan"
+report_no = "No Report"
+report_date = "Tgl Report"
+notes = "KETERANGAN"
+[jobs.documents]
+"Final report" = "FINAL REPORT"
+"Report sent" = "CETAK DAN KIRIM REPORT"
+"SPK / PO" = "SPK / PO / SP3 / SPH"
+"BAST" = "BAST"
+"BAPP" = "BAPP"
+"BAPK" = "BAPK"
+"COA / ROA" = "COA / ROA"
+
+[[invoices]]
+group = "PLN"
+tab = "MONITORING INV PLN GRUP"
+[[invoices]]
+group = "Retail"
+tab = "Monitoring Pekerjaan INVOICE over years 2027 RETAIL HMPM ,"
+
+[invoice_columns]
+client = "Pelanggan"
+job = "Pekerjaan"
+order_no = "No Order"
+fee = "Fee Exclude"
+status = "Status"
+notes = "Keterangan"
+
+# Key: client name in capitals without "PT". Value: name shown on the dashboard.
+[client_aliases]
+"JAGAD" = "JAGAD NUSANTARA ENERGI"
+"PLN UP 3 KUDUS" = "PLN UP3 KUDUS"
+"PLN IP UBP SEMARANG" = "PLN INDONESIA POWER"
+"PLN INDONESIA POWER UBP SMG" = "PLN INDONESIA POWER"
+"PLN (PERSERO)UIK TANJUNG JATI B" = "PLN UIK TJB JEPARA"
+
+# Equipment spreadsheet (separate file, SPREADSHEET_ID_ALAT in .env).
+[equipment]
+warn_days = 30
+
+[calibration]
+tab = "Kalibrasi"
+required = ["name", "last_date", "months"]
+headers = ["No", "Nama Alat", "Pemilik", "Tgl Kalibrasi Terakhir", "Masa Berlaku (bulan)",
+           "Tgl Jatuh Tempo", "Sisa Hari", "Status"]
+[calibration.columns]
+no = "No"
+name = "Nama Alat"
+owner = "Pemilik"
+last_date = "Tgl Kalibrasi Terakhir"
+months = "Masa Berlaku (bulan)"
+due_date = "Tgl Jatuh Tempo"
+days_left = "Sisa Hari"
+status = "Status"
+
+[tera]
+tab = "Tera Ditmet"
+required = ["device", "valid_until"]
+headers = ["No", "Jenis Alat UTTP", "Merk/Type/No Seri Alat", "Tgl Tera Terakhir", "Berlaku s.d",
+           "Sisa Hari", "Status Tera", "No SK Tera", "Pemilik"]
+[tera.columns]
+no = "No"
+kind = "Jenis Alat UTTP"
+device = "Merk/Type/No Seri Alat"
+tera_date = "Tgl Tera Terakhir"
+valid_until = "Berlaku s.d"
+days_left = "Sisa Hari"
+status = "Status Tera"
+sk_number = "No SK Tera"
+owner = "Pemilik"

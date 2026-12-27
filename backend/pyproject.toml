@@ -1,0 +1,19 @@
+[project]
+name = "sheets-dashboard-backend"
+version = "1.0.0"
+description = "Read-only monitoring dashboard backend over a Google Sheet"
+requires-python = ">=3.11"
+dependencies = [
+    "fastapi",
+    "uvicorn",
+    "pydantic-settings",
+    "google-api-python-client",
+    "google-auth",
+    "google-auth-httplib2",
+]
+
+[dependency-groups]
+dev = ["pytest", "httpx"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]

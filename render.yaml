@@ -1,0 +1,20 @@
+# Render Blueprint. Create it with: New > Blueprint > select this repository.
+# The service account key cannot live in this file: add it as a Secret File
+# named hpmp-service-account.json (and alat-service-account.json) in the Render dashboard.
+# Using one key for both sheets? Delete the two ALAT_KEY lines and the key file entry for ALAT.
+services:
+  - type: web
+    name: hmpm-dashboard
+    runtime: docker
+    plan: free
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: SPREADSHEET_ID_HPMP
+        sync: false
+      - key: GOOGLE_APPLICATION_CREDENTIALS_HPMP
+        value: /etc/secrets/hpmp-service-account.json
+      - key: SPREADSHEET_ID_ALAT
+        sync: false
+      - key: GOOGLE_APPLICATION_CREDENTIALS_ALAT # ALAT_KEY
+        value: /etc/secrets/alat-service-account.json # ALAT_KEY
