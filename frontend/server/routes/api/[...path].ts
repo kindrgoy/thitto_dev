@@ -28,6 +28,9 @@ export default defineHandler(async (event) => {
   headers.delete('content-length')
   headers.delete('connection')
 
+  // Avoid compression mismatch between proxy and browser.
+  headers.delete('accept-encoding')
+
   const method = event.req.method.toUpperCase()
 
   const options: RequestInit = {
@@ -42,9 +45,17 @@ export default defineHandler(async (event) => {
 
   const response = await fetch(target, options)
 
+  // Forward headers safely.
+  const responseHeaders = new Headers(response.headers)
+
+  responseHeaders.delete('content-encoding')
+  responseHeaders.delete('content-length')
+  responseHeaders.delete('transfer-encoding')
+  responseHeaders.delete('connection')
+
   return new Response(response.body, {
     status: response.status,
     statusText: response.statusText,
-    headers: response.headers
+    headers: responseHeaders
   })
 })
