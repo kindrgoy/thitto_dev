@@ -3,10 +3,8 @@ from typing import Literal
 
 from fastapi import Depends, FastAPI, HTTPException, Query
 from fastapi.responses import JSONResponse
-from fastapi.staticfiles import StaticFiles
 
 from app.auth import require_session, router as auth_router
-from app.config import ROOT
 from app.deps import get_client
 from app.equipment_api import router as equipment_router
 from app.processing import MAPPING, build_dashboard, parse_invoices, parse_jobs
@@ -111,7 +109,3 @@ def jobs_list(
             "items": jobs[start:start + page_size], "synced_at": synced_at}
 
 
-# In production one server delivers both the API and the built frontend.
-DIST = ROOT / "frontend" / "dist"
-if DIST.is_dir():
-    app.mount("/", StaticFiles(directory=DIST, html=True), name="frontend")

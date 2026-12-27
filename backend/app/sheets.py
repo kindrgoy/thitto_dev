@@ -57,9 +57,10 @@ def quote(name: str) -> str:
 
 
 def build_service(credentials, settings: Settings):
-    creds = service_account.Credentials.from_service_account_file(
-        str(credentials), scopes=SCOPES
-    )
+    if isinstance(credentials, dict):
+        creds = service_account.Credentials.from_service_account_info(credentials, scopes=SCOPES)
+    else:
+        creds = service_account.Credentials.from_service_account_file(str(credentials), scopes=SCOPES)
     http = google_auth_httplib2.AuthorizedHttp(
         creds, http=httplib2.Http(timeout=settings.request_timeout_seconds)
     )
