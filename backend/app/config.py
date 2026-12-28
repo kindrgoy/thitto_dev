@@ -19,6 +19,8 @@ class Settings(BaseSettings):
     spreadsheet_id_alat: str | None = Field(default=None, pattern=r"^[A-Za-z0-9_-]{20,}$")
     google_application_credentials_alat: Path | None = None  # falls back to the HPMP key
     google_application_credentials_alat_json: str | None = Field(default=None, repr=False)
+    # Signs login cookies. Required on serverless hosts (Vercel): every instance must share it.
+    session_secret: str | None = Field(default=None, repr=False, min_length=32)
     cookie_secure: bool = False  # set true when served over HTTPS
     cache_ttl_seconds: int = Field(default=300, ge=10)
     request_timeout_seconds: int = Field(default=20, ge=1)

@@ -24,13 +24,12 @@ def fake():
 
 @pytest.fixture(autouse=True)
 def settings(monkeypatch):
-    monkeypatch.setattr(auth, "get_settings", lambda: SimpleNamespace(cookie_secure=False))
+    monkeypatch.setattr(auth, "get_settings", lambda: SimpleNamespace(cookie_secure=False, session_secret="s" * 32))
 
 
 @pytest.fixture
 def api(fake):
     app.dependency_overrides[get_client] = lambda: fake
-    auth.sessions.clear()
     auth.failures.clear()
     yield TestClient(app)
     app.dependency_overrides.clear()
@@ -74,6 +73,26 @@ def test_disabled_account_loses_session(api, fake):
     assert api.get("/api/me").status_code == 401
 
 
+def test_forged_tampered_and_expired_cookies_are_rejected(api):
+    import time
+    api.cookies.set(auth.COOKIE, auth.make_token("alice", time.time() + 100)[:-2] + "xx")
+    assert api.get("/api/me").status_code == 401
+    api.cookies.set(auth.COOKIE, auth.make_token("alice", time.time() - 1))
+    assert api.get("/api/me").status_code == 401
+    api.cookies.set(auth.COOKIE, "garbage")
+    assert api.get("/api/me").status_code == 401
+    api.cookies.set(auth.COOKIE, auth.make_token("alice", time.time() + 100))
+    assert api.get("/api/me").status_code == 200
+
+
+def test_token_signed_with_another_secret_is_rejected(api, monkeypatch):
+    import time
+    token = auth.make_token("alice", time.time() + 100)
+    monkeypatch.setattr(auth, "get_settings", lambda: SimpleNamespace(cookie_secure=False, session_secret="t" * 32))
+    api.cookies.set(auth.COOKIE, token)
+    assert api.get("/api/me").status_code == 401
+
+
 def test_role_guard(fake):
     mini = FastAPI(dependencies=[Depends(require_session)])
 
@@ -84,7 +103,6 @@ def test_role_guard(fake):
     mini.dependency_overrides[get_client] = lambda: fake
     mini.include_router(auth.router)
     http = TestClient(mini)
-    auth.sessions.clear()
     http.post("/api/login", json={"username": "viewer1", "password": PASSWORD})
     assert http.get("/api/write").status_code == 403
     http.post("/api/login", json={"username": "alice", "password": PASSWORD})

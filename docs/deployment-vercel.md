@@ -21,9 +21,10 @@ Set these in the Vercel project environment settings for the backend service (Pr
 
 For local development, the existing `GOOGLE_APPLICATION_CREDENTIALS_HPMP` and `GOOGLE_APPLICATION_CREDENTIALS_ALAT` file-path settings remain supported.
 
-## Important production limitation: sessions
+## Sessions
+Login uses a signed, stateless cookie, so it works across Vercel instances. Set the environment variable `SESSION_SECRET` (32+ random characters; generate with `python -c "import secrets; print(secrets.token_urlsafe(48))"`) in the Vercel project. Without it, logins only work inside one instance and the app logs a warning. Changing the secret logs everyone out.
 
-The current application stores login sessions and failed-login counters in module-level Python dictionaries (`backend/app/auth.py`). Vercel Functions may run requests in different or newly started instances, so in-memory session state is not durable or shared. A user may be logged out unexpectedly, and login rate-limit state may differ between instances. Before relying on this deployment for production or sensitive data, replace this with a durable shared session/rate-limit store or a properly signed stateless session design, and test login across multiple instances.
+Remaining limits: the failed-login counter is still per instance, so the 5-attempts lock is weaker on Vercel (rely on strong passwords); logout clears the cookie but cannot revoke a copied one before its 8 hours end (disabling the account in `_USERS` revokes it at once).
 
 ## Local verification
 

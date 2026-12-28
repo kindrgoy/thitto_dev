@@ -1,5 +1,13 @@
-"""Per-person login. Accounts live in a hidden sheet tab; sessions live in memory
-(a restart logs everyone out). Role and active status are re-checked on every request."""
+"""Per-person login. Accounts live in a hidden sheet tab. The session is a signed,
+stateless cookie (username + expiry, HMAC-SHA256 with SESSION_SECRET), so it works across
+serverless instances. Role and active status are re-checked on every request.
+Logging out clears the cookie but cannot revoke a copy of it before it expires (8 h);
+disabling the account in _USERS does revoke it immediately."""
+import base64
+import hashlib
+import hmac
+import json
+import logging
 import secrets
 import time
 
@@ -17,9 +25,39 @@ MAX_FAILURES = 5
 LOCK_SECONDS = 300
 PUBLIC_PATHS = {"/api/login", "/api/logout", "/api/health"}
 
-sessions: dict[str, tuple[str, float]] = {}  # token -> (username, expires)
+log = logging.getLogger(__name__)
+_PROCESS_SECRET = secrets.token_bytes(32)  # fallback: valid only inside this process
 failures: dict[str, list[float]] = {}
 router = APIRouter(prefix="/api")
+
+
+def _secret() -> bytes:
+    configured = getattr(get_settings(), "session_secret", None)
+    if configured:
+        return configured.encode()
+    log.warning("SESSION_SECRET is not set: logins only work within one server process.")
+    return _PROCESS_SECRET
+
+
+def _sign(payload: str) -> str:
+    return base64.urlsafe_b64encode(hmac.new(_secret(), payload.encode(), hashlib.sha256).digest()).decode().rstrip("=")
+
+
+def make_token(username: str, expires: float) -> str:
+    payload = base64.urlsafe_b64encode(json.dumps({"u": username, "e": int(expires)}).encode()).decode().rstrip("=")
+    return f"{payload}.{_sign(payload)}"
+
+
+def read_token(token: str) -> tuple[str, float]:
+    """(username, expires), or ("", 0) when the token is malformed or its signature is wrong."""
+    payload, _, signature = token.partition(".")
+    if not payload or not hmac.compare_digest(signature, _sign(payload)):
+        return "", 0
+    try:
+        data = json.loads(base64.urlsafe_b64decode(payload + "=" * (-len(payload) % 4)))
+        return str(data["u"]), float(data["e"])
+    except (ValueError, KeyError, TypeError):
+        return "", 0
 
 
 class Login(BaseModel):
@@ -32,12 +70,11 @@ def require_session(request: Request, client: SheetsClient = Depends(get_client)
     if request.url.path in PUBLIC_PATHS:
         return
     token = request.cookies.get(COOKIE, "")
-    username, expires = sessions.get(token, ("", 0))
+    username, expires = read_token(token)
     if expires < time.time():
         raise HTTPException(401, "Please log in.")
     user = load_users(client).get(username)
     if not user or not user["active"]:
-        sessions.pop(token, None)
         raise HTTPException(401, "Please log in.")
     request.state.user = {"username": username, "role": user["role"]}
 
@@ -62,17 +99,13 @@ def login(body: Login, request: Request, response: Response,
         failures[ip] = recent + [now]
         raise HTTPException(401, "Wrong username or password.")
     failures.pop(ip, None)
-    for token in [t for t, (_, expires) in sessions.items() if expires < now]:
-        del sessions[token]
-    token = secrets.token_urlsafe(32)
-    sessions[token] = (user["username"], now + SESSION_SECONDS)
+    token = make_token(user["username"], now + SESSION_SECONDS)
     response.set_cookie(COOKIE, token, max_age=SESSION_SECONDS, httponly=True, samesite="strict",
                         secure=get_settings().cookie_secure)
 
 
 @router.post("/logout", status_code=204)
-def logout(request: Request, response: Response):
-    sessions.pop(request.cookies.get(COOKIE, ""), None)
+def logout(response: Response):
     response.delete_cookie(COOKIE)
 
 
